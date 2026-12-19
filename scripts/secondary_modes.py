@@ -55,7 +55,7 @@ import torch
 from neuron_lens import arch, metric
 from neuron_lens.catalog import MODEL, documents, kept, lobe_signs, neuron_table, tokenizer
 from neuron_lens.catalog import entry as _entry
-from neuron_lens.neurons import poles
+from neuron_lens.mlp_neurons import poles
 from neuron_lens.stats import auroc
 from neuron_lens.weights import tensors
 
@@ -126,9 +126,9 @@ def in_edges(floor: float) -> list[dict]:
         f = score.shape[0] // e16.P
         ok = score >= 0
         row = ids % (e16.P * f)
-        out.append({"in_layer": torch.where(ok, ids.div(e16.P * f, rounding_mode="floor"), -1).tolist(),
-                    "in_neuron": torch.where(ok, row % f, -1).tolist(), "in_pole": torch.where(ok, 1 - 2 * (row // f), 0).tolist(),
-                    "in_push": torch.where(ok, push, float("nan")).tolist()})
+        out.append({"in_mlp_layer": torch.where(ok, ids.div(e16.P * f, rounding_mode="floor"), -1).tolist(),
+                    "in_mlp_neuron": torch.where(ok, row % f, -1).tolist(), "in_mlp_pole": torch.where(ok, 1 - 2 * (row // f), 0).tolist(),
+                    "in_mlp_push": torch.where(ok, push, float("nan")).tolist()})
     return out
 
 
@@ -138,10 +138,10 @@ def plan(rng, floor=None):
     edges = in_edges(floor) if floor else None
     for l in range(L):
         a = pq.read_table(neuron_table("acts", l), columns=["neuron", "pole", "act_top", "top_doc", "top_pos", "top_val"]).to_pydict()
-        e = edges[l] if edges else pq.read_table(neuron_table("edges", l), columns=["in_layer", "in_neuron", "in_pole", "in_push"]).to_pydict()
+        e = edges[l] if edges else pq.read_table(neuron_table("edges", l), columns=["in_mlp_layer", "in_mlp_neuron", "in_mlp_pole", "in_mlp_push"]).to_pydict()
         rows[l] = {(n, p): dict(act_top=t, doc=d, pos=q, val=v, ins=list(zip(il, inn, ip, pu)))
                    for n, p, t, d, q, v, il, inn, ip, pu in zip(a["neuron"], a["pole"], a["act_top"], a["top_doc"], a["top_pos"],
-                                                                 a["top_val"], e["in_layer"], e["in_neuron"], e["in_pole"], e["in_push"])}
+                                                                 a["top_val"], e["in_mlp_layer"], e["in_mlp_neuron"], e["in_mlp_pole"], e["in_mlp_push"])}
     top = lambda r, k: [(int(d), int(q)) for d, q, v in zip(r["doc"], r["pos"], r["val"]) if d >= 0 and v > 0][:k]
     targets = []
     for role, (lo, hi) in arch.depth_bands(MODEL).items():

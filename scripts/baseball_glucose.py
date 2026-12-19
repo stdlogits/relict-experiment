@@ -43,7 +43,7 @@ from safetensors import safe_open  # noqa: E402
 
 from neuron_lens import arch, metric  # noqa: E402
 from neuron_lens.catalog import MODEL, context, documents, entry, kept, lobe_signs, neuron_table, tokenizer  # noqa: E402
-from neuron_lens.neurons import poles  # noqa: E402
+from neuron_lens.mlp_neurons import poles  # noqa: E402
 from neuron_lens.paths import DATA  # noqa: E402
 from neuron_lens.weights import tensors  # noqa: E402
 
@@ -324,9 +324,9 @@ def reads(args):
     say("\n2. the target's gate read, raw and with parts removed")
     gate = P["a"][N].float()
     show("raw", gate)
-    e = next(r for r in pq.read_table(neuron_table("edges", L), columns=["neuron", "pole", "in_layer", "in_neuron", "in_pole"]).to_pylist()
+    e = next(r for r in pq.read_table(neuron_table("edges", L), columns=["neuron", "pole", "in_mlp_layer", "in_mlp_neuron", "in_mlp_pole"]).to_pylist()
              if r["neuron"] == N and r["pole"] == 1)
-    ins = [(l, n, p) for l, n, p in zip(e["in_layer"], e["in_neuron"], e["in_pole"]) if l >= 0][:64]
+    ins = [(l, n, p) for l, n, p in zip(e["in_mlp_layer"], e["in_mlp_neuron"], e["in_mlp_pole"]) if l >= 0][:64]
     writes = {}
     def wcov(u):
         if u[0] not in writes:

@@ -50,7 +50,7 @@ from safetensors import safe_open  # noqa: E402
 
 from neuron_lens import arch, metric  # noqa: E402
 from neuron_lens.catalog import MODEL, documents, entry, head_entry, kept, lobe_signs, neuron_table, tokenizer  # noqa: E402
-from neuron_lens.neurons import poles  # noqa: E402
+from neuron_lens.mlp_neurons import poles  # noqa: E402
 from neuron_lens.paths import DATA  # noqa: E402
 from neuron_lens.readout import read  # noqa: E402
 from neuron_lens.weights import tensors  # noqa: E402
@@ -264,8 +264,8 @@ def split(args):
 
 def _ins(cache, l, n, p):
     if l not in cache:
-        t = pq.read_table(neuron_table("edges", l), columns=["neuron", "pole", "in_layer", "in_neuron", "in_pole", "in_push"]).to_pydict()
-        cache[l] = {(nn, pp): list(zip(a, b, c, d)) for nn, pp, a, b, c, d in zip(t["neuron"], t["pole"], t["in_layer"], t["in_neuron"], t["in_pole"], t["in_push"])}
+        t = pq.read_table(neuron_table("edges", l), columns=["neuron", "pole", "in_mlp_layer", "in_mlp_neuron", "in_mlp_pole", "in_mlp_push"]).to_pydict()
+        cache[l] = {(nn, pp): list(zip(a, b, c, d)) for nn, pp, a, b, c, d in zip(t["neuron"], t["pole"], t["in_mlp_layer"], t["in_mlp_neuron"], t["in_mlp_pole"], t["in_mlp_push"])}
     rows = [(a, b, c, d) for a, b, c, d in cache[l][(n, p)] if a >= 0 and d == d]
     tot = sum(abs(d) for *_, d in rows) or 1
     return [((a, b, c), d / tot) for a, b, c, d in rows]
@@ -353,7 +353,7 @@ def wiring(args):
         e = entry(*target)
         own = [Pr(s)[0][0] for s in ctx(e, 5)]
         say(f"  {name(target)} (own contexts {sum(own) / len(own):.2f})")
-        for a, b, c, d in [(a, b, c, d) for a, b, c, d in zip(e["in_layer"], e["in_neuron"], e["in_pole"], e["in_push"]) if a >= 0 and d > 0][:12]:
+        for a, b, c, d in [(a, b, c, d) for a, b, c, d in zip(e["in_mlp_layer"], e["in_mlp_neuron"], e["in_mlp_pole"], e["in_mlp_push"]) if a >= 0 and d > 0][:12]:
             v = [Pr(s)[0][0] for s in ctx(entry(a, b, c), 5)]
             say(f"     push {d:5.2f}  {name((a, b, c)):16s} mean {sum(v) / len(v):.2f} max {max(v):.2f}   source drivers: {str(entry(a, b, c)['drivers_str'])[:50]}")
         ctl = []
@@ -444,9 +444,9 @@ def mongo(args):
         say(f"  {name((L, n, p)):16s} ({what:29s}) " + "  ".join(f"{s.strip()} #{int(rk[i]) + 1}" for s, i in watch.items())
             + f" | random poles with one in the top 20: {(best <= 20).float().mean():.4f}, top 50: {(best <= 50).float().mean():.4f}")
         del Pl
-    e = next(r for r in pq.read_table(neuron_table("edges", M), columns=["neuron", "pole", "in_layer", "in_neuron", "in_pole"]).to_pylist()
+    e = next(r for r in pq.read_table(neuron_table("edges", M), columns=["neuron", "pole", "in_mlp_layer", "in_mlp_neuron", "in_mlp_pole"]).to_pylist()
              if r["neuron"] == N and r["pole"] == BRIDGE[2])
-    ins = [(l, n, p) for l, n, p in zip(e["in_layer"], e["in_neuron"], e["in_pole"]) if l >= 0][:64]
+    ins = [(l, n, p) for l, n, p in zip(e["in_mlp_layer"], e["in_mlp_neuron"], e["in_mlp_pole"]) if l >= 0][:64]
     cov_of = lambda u: metric.covector((u[2] * poles(MODEL, u[0], lobe_signs(u[0]))["write"][:, u[1]])[None], s2)[0]
     allw = torch.stack([cov_of(u) for u in ins])
     off = lambda c, W: c - (lambda Q: Q @ (Q.T @ c))(torch.linalg.qr(W.T.float())[0])
