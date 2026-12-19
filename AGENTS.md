@@ -16,7 +16,7 @@ the results (§23-§25); read the findings before making a claim about a unit.
   index, never a reused one. Findings record what was measured (setup, results with controls, limits), without dates,
   run costs or earlier versions.
 - §23's scripts read the released lenses at a pinned revision (`RS_LENSES`, the lenses §23 used). Move the pin only
-  with a rerun and the findings updated to match. A read vector for the R-lens comes from `neuron_lens.neurons.poles`
+  with a rerun and the findings updated to match. A read vector for the R-lens comes from `neuron_lens.mlp_neurons.poles`
   with the lens (`J=`) or from `metric.read_metric`, as the catalog's `read_R` does.
 - Compact results in `data/summary/`; everything else under `data/` is ignored. `data/relict-baseball/` and
   `data/polysemantic-colorado/` hold §23's exploratory scripts and outputs (untracked, with paths into a neuron-lens
