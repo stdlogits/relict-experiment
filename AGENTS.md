@@ -9,8 +9,8 @@ the results (§23-§25); read the findings before making a claim about a unit.
   directory, `../neuron-lens`). It depends on the [neuron-lens](https://github.com/stdlogits/neuron-lens) package for the
   catalog (`neuron_lens.catalog`: tables, documents, kept tokens, from that checkout's local copy), the residual's
   metric, a layer's poles and named weights. The one path into the checkout itself is `secondary_modes.in_edges`, which
-  runs its `scripts/16_edges.py` (`NEURON_LENS_ROOT`, by default the sibling). Do not import other experiments or read
-  their runtime artifacts.
+  runs its `scripts/16_edges.py` (`NEURON_LENS_ROOT`, by default the sibling). It imports no other experiment and reads none
+  of their runtime artifacts, which is what keeps it standalone.
 - §23-§25 keep neuron-lens's global section numbers: its code, figures and Hub cards cite "findings §N", and its findings
   index says these sections live here. A new result folds into its section or takes the next free number of that
   index, never a reused one. Findings record what was measured (setup, results with controls, limits), without dates,
